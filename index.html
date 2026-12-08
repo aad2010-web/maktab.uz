@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ali — Ta'lim va Baholash Platformasi</title>
+    <script src="https://tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <!-- PDF o'qish va yaratish kutubxonalari -->
+    <script src="https://cloudflare.com"></script>
+    <script src="https://cloudflare.com"></script>
+    <style>
+        @import url('https://googleapis.com');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #07130d;
+            color: #e6f4ea;
+            overflow-x: hidden;
+        }
+
+        /* Kirishdagi "Xush kelibsiz" animatsiyasi */
+        @keyframes welcomeFade {
+            0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+            25% { opacity: 1; transform: scale(1) translateY(0); }
+            75% { opacity: 1; transform: scale(1) translateY(0); }
+            100% { opacity: 0; transform: scale(1.05) translateY(-10px); visibility: hidden; }
+        }
+        .welcome-overlay {
+            animation: welcomeFade 2.6s ease-in-out forwards;
+        }
+
+        /* Kuchaytirilgan silliq hover va kattalashish effektlari */
+        .hover-grow {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .hover-grow:hover {
+            transform: scale(1.035);
+        }
+        .hover-text {
+            display: inline-block;
+            transition: transform 0.22s ease, color 0.22s ease;
+        }
+        .hover-text:hover {
+            transform: scale(1.06);
+            color: #4ade80;
+        }
+        .card-glow {
+            background: linear-gradient(145deg, #0d2117, #091811);
+            border: 1px solid rgba(34, 197, 94, 0.22);
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .card-glow:hover {
+            transform: translateY(-3px) scale(1.01);
+            border-color: rgba(74, 222, 128, 0.55);
+            box-shadow: 0 12px 30px -10px rgba(34, 197, 94, 0.28);
+        }
+
+        /* Maxsus scrollbar */
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #07130d; }
+        ::-webkit-scrollbar-thumb { background: #166534; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #22c55e; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- XUSH KELIBSIZ EKRANI -->
+    <div id="welcomeScreen" class="welcome-overlay fixed inset-0 z-50 bg-[#050e09] flex flex-col items-center justify-center pointer-events-none">
+        <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center text-4xl font-extrabold text-slate-950 shadow-2xl shadow-emerald-500/40 mb-5">
+            Ali
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-green-400 to-teal-300">
+            Xush kelibsiz!
+        </h1>
+    </div>
+
+    <!-- 1-BOSQICH: KIRISH VA RO'YXATDAN O'TISH -->
+    <div id="authContainer" class="hidden flex-1 flex items-center justify-center p-4">
+        <div class="w-full max-w-md card-glow rounded-3xl p-8 shadow-2xl">
+            <div class="flex flex-col items-center mb-6">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center text-2xl font-extrabold text-slate-950 shadow-lg shadow-emerald-500/30 hover-grow">
+                    Ali
+                </div>
+            </div>
+
+            <!-- Tab tugmalar -->
+            <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#06100b] rounded-2xl border border-emerald-900/50 mb-6">
+                <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="hover-grow py-2.5 rounded-xl font-semibold text-sm bg-emerald-500 text-slate-950 shadow">
+                    Kirish
+                </button>
+                <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="hover-grow py-2.5 rounded-xl font-semibold text-sm text-emerald-300 hover:text-white">
+                    Ro‘yxatdan o‘tish
+                </button>
+            </div>
+
+            <div id="authError" class="hidden mb-4 p-3 rounded-xl bg-red-950/70 border border-red-500/40 text-red-200 text-xs text-center"></div>
+
+            <!-- KIRISH FORMASI -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-emerald-300 mb-1.5 hover-text">Elektron pochta</label>
+                    <input type="email" id="loginEmail" required placeholder="AsrobitdinovAliyorbek@gmail.com" class="w-full bg-[#06100b] border border-emerald-800/60 focus:border-emerald-400 rounded-xl px-4 py-3 text-sm text-white outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-emerald-300 mb-1.5 hover-text">Parol</label>
+                    <div class="relative">
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-[#06100b] border border-emerald-800/60 focus:border-emerald-400 rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none transition">
+                        <button type="button" onclick="togglePass('loginPassword', 'eyeLogin')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-emerald-200 transition">
+                            <i id="eyeLogin" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="hover-grow w-full bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 font-bold py-3 rounded-xl shadow-lg shadow-emerald-600/25 mt-2">
+                    Kirish
+                </button>
+            </form>
+
+            <!-- RO'YXATDAN O'TISH FORMASI -->
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-emerald-300 mb-1.5 hover-text">Elektron pochta</label>
+                    <input type="email" id="regEmail" required placeholder="AsrobitdinovAliyorbek@gmail.com" class="w-full bg-[#06100b] border border-emerald-800/60 focus:border-emerald-400 rounded-xl px-4 py-3 text-sm text-white outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-emerald-300 mb-1.5 hover-text">Yangi parol</label>
+                    <div class="relative">
+                        <input type="password" id="regPassword" required minlength="4" placeholder="Kamida 4 ta belgi" class="w-full bg-[#06100b] border border-emerald-800/60 focus:border-emerald-400 rounded-xl px-4 py-3 pr-11 text-sm text-white outline-none transition">
+                        <button type="button" onclick="togglePass('regPassword', 'eyeReg')" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-400 hover:text-emerald-200 transition">
+                            <i id="eyeReg" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="hover-grow w-full bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-slate-950 font-bold py-3 rounded-xl shadow-lg shadow-emerald-600/25 mt-2">
+                    Davom etish
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2-BOSQICH: SHAXSIY MA'LUMOTLARNI TO'LDIRISH -->
+    <div id="onboardingContainer" class="hidden flex-1 flex items-center justify-center p-4">
+        <div class="w-full max-w-lg card-glow rounded-3xl p-8 shadow-2xl">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xl flex items-center justify-center">Ali</div>
+                <div>
+                    <h2 class="text-xl font-bold text-white hover-text">Shaxsiy ma'lumotlar</h2>
+                    <p class="text-xs text-emerald-300/80">Davom etish uchun hudud va maktab ma'lumotlarini kiriting</p>
+                </div>
+            </div>
+
+            <form onsubmit="completeOnboarding(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-emerald-300 mb-1 hover-text">Ism</label>
+                        <input type="text" id="onbFirstName" required placeholder="Aliyorbek" class="w-full bg-[#06100b] border border-emerald-800/60 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-emerald-300 mb-1 hover-text">Familiya</label>
+                        <input type="text" id="onbLastName" required placeholder="Asrobitdinov" class="w-full bg-[#06100b] border border-emerald-800/60 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-emerald-300 mb-1 hover-text">Viloyat</label>
